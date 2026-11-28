@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منظف زنة السكتات — تنظيف تلقائي بضغطة واحدة</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #090d16;
+      color: #f1f5f9;
+    }
+    .font-mono-num {
+      font-family: 'Inter', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 left-4 right-4 sm:right-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+          <i data-lucide="audio-waveform" class="w-5 h-5 text-emerald-400"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold text-white truncate">منظف زنة السكتات</h1>
+          <p class="text-xs text-slate-400 truncate">تنظيف تلقائي 100% على جهازك — بدون إعدادات وبدون رفع لسيرفر</p>
+        </div>
+      </div>
+      <button id="openGuideBtn" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition shrink-0">
+        <i data-lucide="github" class="w-3.5 h-3.5"></i>
+        <span>نشر على GitHub</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-6 space-y-5">
+
+    <!-- Upload Dropzone -->
+    <section id="uploadSection">
+      <label for="fileInput" id="dropZone" class="group relative flex flex-col items-center justify-center w-full p-8 sm:p-12 rounded-2xl border-2 border-dashed border-slate-700 hover:border-emerald-500/70 bg-slate-900/60 hover:bg-slate-900 transition cursor-pointer text-center">
+        <input id="fileInput" type="file" accept="audio/*,video/*" class="hidden" />
+        <div class="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+          <i data-lucide="upload-cloud" class="w-8 h-8 text-emerald-400"></i>
+        </div>
+        <h2 class="text-lg sm:text-xl font-bold text-white mb-1.5">اختر ملف صوت أو فيديو للتنظيف التلقائي</h2>
+        <p class="text-sm text-slate-400 max-w-md mb-5">
+          يدعم <span class="text-slate-200 font-semibold font-mono-num">MP3, WAV, M4A</span> والفيديو <span class="text-slate-200 font-semibold font-mono-num">MP4, MOV, WebM</span>. الأداة بتقيس مستوى الصوت والسكتات تلقائياً وتزيل الزنة فوراً.
+        </p>
+        <div class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg shadow-emerald-950/50 transition">
+          <i data-lucide="folder-open" class="w-4 h-4"></i>
+          اختيار ملف الآن
+        </div>
+      </label>
+    </section>
+
+    <!-- Loader -->
+    <section id="loadingSection" class="hidden rounded-2xl bg-slate-900 border border-slate-800 p-10 text-center space-y-4">
+      <div class="w-12 h-12 rounded-full border-4 border-slate-700 border-t-emerald-400 animate-spin mx-auto"></div>
+      <div>
+        <h3 id="loadingTitle" class="text-base font-bold text-white">جاري تحليل وتنظيف الملف تلقائياً...</h3>
+        <p class="text-xs text-slate-400 mt-1">كل المعالجة بتتم محلياً داخل جهازك</p>
+      </div>
+    </section>
+
+    <!-- Clean 1-Click Workspace -->
+    <section id="workspaceSection" class="hidden space-y-4">
+
+      <!-- Top Summary & Export Card -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="fileTypeIcon" class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0 text-emerald-400">
+              <i data-lucide="file-audio" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 id="fileNameDisplay" class="text-sm sm:text-base font-bold text-white truncate">file.mp3</h2>
+              <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-slate-400 font-mono-num">
+                <span id="fileDurationDisplay">00:00</span>
+                <span>•</span>
+                <span id="burstSummaryInline" class="text-emerald-400 font-bold font-sans">تم إزالة 0 زنة تلقائياً</span>
+              </div>
+            </div>
+          </div>
+
+          <button id="changeFileBtn" type="button" class="self-start sm:self-center px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition inline-flex items-center gap-1.5 shrink-0">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            ملف آخر
+          </button>
+        </div>
+
+        <!-- Simple 3-Level Cleaning Strength (No sliders!) -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800/90">
+          <div class="text-xs font-bold text-slate-300 flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4 text-emerald-400"></i>
+            قوة التنظيف التلقائي:
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 sm:w-auto w-full">
+            <button id="presetLightBtn" type="button" data-preset="light" class="px-3.5 py-2 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300 hover:text-white">
+              خفيف
+            </button>
+            <button id="presetBalancedBtn" type="button" data-preset="balanced" class="px-3.5 py-2 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow">
+              متوازن (افتراضي)
+            </button>
+            <button id="presetStrongBtn" type="button" data-preset="strong" class="px-3.5 py-2 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300 hover:text-white">
+              قوي
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Download Actions -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="downloadMp3Btn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg shadow-emerald-950/50 transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span id="mp3BtnLabel">تحميل الصوت النظيف (MP3)</span>
+          </button>
+          <button id="downloadWavBtn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm font-bold border border-slate-700 transition">
+            <i data-lucide="file-audio" class="w-4 h-4"></i>
+            تحميل بدون ضغط (WAV فوري)
+          </button>
+        </div>
+      </div>
+
+      <!-- Video Preview (Only for video uploads) -->
+      <div id="videoPreviewCard" class="hidden rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-sky-300 inline-flex items-center gap-1.5">
+            <i data-lucide="video" class="w-4 h-4"></i>
+            معاينة الفيديو بالصوت النظيف
+          </span>
+          <span class="text-slate-400">استبدل الصوت في تطبيق المونتاج بالملف المحمّل فوق</span>
+        </div>
+        <div class="bg-black flex justify-center">
+          <video id="videoPreviewEl" muted playsinline class="max-h-60 w-auto object-contain"></video>
+        </div>
+      </div>
+
+      <!-- Before / After Player & Waveform -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+            <button id="modeCleanedBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-600 text-white">
+              بعد التنظيف
+            </button>
+            <button id="modeOriginalBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">
+              الأصلي (قبل)
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="playPauseBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+              <i id="playPauseIcon" data-lucide="play" class="w-4 h-4"></i>
+              <span id="playPauseLabel">تشغيل</span>
+            </button>
+            <button id="stopBtn" type="button" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="إيقاف">
+              <i data-lucide="square" class="w-4 h-4"></i>
+            </button>
+            <div class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono-num text-slate-300">
+              <span id="currentTimeDisplay">00:00.0</span> / <span id="totalTimeDisplay">00:00.0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Waveform -->
+        <div class="relative rounded-xl bg-slate-950 border border-slate-800 overflow-hidden cursor-pointer select-none" id="waveformWrap">
+          <canvas id="waveformCanvas" class="w-full h-32 block"></canvas>
+          <div class="absolute bottom-2 left-2 flex items-center gap-3 text-[11px] bg-slate-950/85 px-2.5 py-1 rounded-lg border border-slate-800/80 pointer-events-none">
+            <span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>الصوت</span>
+            <span class="inline-flex items-center gap-1 text-rose-400"><span class="w-2 h-2 rounded-full bg-rose-500"></span>موضع زنة تم كتمه</span>
+          </div>
+        </div>
+
+        <!-- Quick Jump Pills for Detected Buzzes -->
+        <div class="space-y-2">
+          <div class="text-xs text-slate-400 font-semibold">اضغط على أي توقيت لتسمعه فوراً وتتأكد من اختفاء الزنة:</div>
+          <div id="burstPillsContainer" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto custom-scroll"></div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- GitHub Pages Guide Modal -->
+  <div id="guideModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2 text-white font-bold text-base">
+          <i data-lucide="github" class="w-5 h-5 text-emerald-400"></i>
+          إزاي ترفعه على GitHub Pages في دقيقة
+        </div>
+        <button id="closeGuideBtn" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <ol class="space-y-2.5 text-sm text-slate-300 list-decimal list-inside">
+        <li>اعمل Repository جديد مجاني على <span class="text-white font-semibold">GitHub</span> (Public).</li>
+        <li>ارفع ملف <span class="font-mono-num text-emerald-300 font-semibold">index.html</span> جواه.</li>
+        <li>ادخل على <span class="text-white font-semibold">Settings ← Pages</span> واختر Branch: <span class="font-mono-num text-emerald-300">main</span> ثم <span class="text-white font-semibold">Save</span>.</li>
+        <li>افتح الرابط على موبايلك الأندرويد واضغط <span class="text-white font-semibold">Add to Home screen</span> عشان ينزل كتطبيق.</li>
+      </ol>
+      <div class="flex justify-end">
+        <button id="closeGuideOkBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">فهمت</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (window.lucide) window.lucide.createIcons();
+
+    const state = {
+      file: null,
+      isVideo: false,
+      videoUrl: null,
+      audioCtx: null,
+      origBuffer: null,
+      cleanedBuffer: null,
+      bursts: [],
+      preset: 'balanced', // 'light' | 'balanced' | 'strong'
+      playMode: 'cleaned',
+      isPlaying: false,
+      sourceNode: null,
+      playStartTime: 0,
+      playOffset: 0,
+      rafId: null
+    };
+
+    const el = {
+      uploadSection: document.getElementById('uploadSection'),
+      dropZone: document.getElementById('dropZone'),
+      fileInput: document.getElementById('fileInput'),
+      loadingSection: document.getElementById('loadingSection'),
+      loadingTitle: document.getElementById('loadingTitle'),
+      workspaceSection: document.getElementById('workspaceSection'),
+      fileTypeIcon: document.getElementById('fileTypeIcon'),
+      fileNameDisplay: document.getElementById('fileNameDisplay'),
+      fileDurationDisplay: document.getElementById('fileDurationDisplay'),
+      burstSummaryInline: document.getElementById('burstSummaryInline'),
+      changeFileBtn: document.getElementById('changeFileBtn'),
+      presetLightBtn: document.getElementById('presetLightBtn'),
+      presetBalancedBtn: document.getElementById('presetBalancedBtn'),
+      presetStrongBtn: document.getElementById('presetStrongBtn'),
+      videoPreviewCard: document.getElementById('videoPreviewCard'),
+      videoPreviewEl: document.getElementById('videoPreviewEl'),
+      modeCleanedBtn: document.getElementById('modeCleanedBtn'),
+      modeOriginalBtn: document.getElementById('modeOriginalBtn'),
+      playPauseBtn: document.getElementById('playPauseBtn'),
+      playPauseIcon: document.getElementById('playPauseIcon'),
+      playPauseLabel: document.getElementById('playPauseLabel'),
+      stopBtn: document.getElementById('stopBtn'),
+      currentTimeDisplay: document.getElementById('currentTimeDisplay'),
+      totalTimeDisplay: document.getElementById('totalTimeDisplay'),
+      waveformWrap: document.getElementById('waveformWrap'),
+      waveformCanvas: document.getElementById('waveformCanvas'),
+      burstPillsContainer: document.getElementById('burstPillsContainer'),
+      downloadWavBtn: document.getElementById('downloadWavBtn'),
+      downloadMp3Btn: document.getElementById('downloadMp3Btn'),
+      mp3BtnLabel: document.getElementById('mp3BtnLabel'),
+      openGuideBtn: document.getElementById('openGuideBtn'),
+      guideModal: document.getElementById('guideModal'),
+      closeGuideBtn: document.getElementById('closeGuideBtn'),
+      closeGuideOkBtn: document.getElementById('closeGuideOkBtn'),
+      toastContainer: document.getElementById('toastContainer')
+    };
+
+    function showToast(msg, type = 'info') {
+      const colors = {
+        info: 'bg-slate-800 border-slate-700 text-slate-100',
+        success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+      };
+      const div = document.createElement('div');
+      div.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs font-bold shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+      div.textContent = msg;
+      el.toastContainer.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transform = 'translateY(8px)';
+        setTimeout(() => div.remove(), 300);
+      }, 3000);
+    }
+
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${s.toFixed(1).padStart(4, '0')}`;
+    }
+
+    function formatTimePill(sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function ensureAudioContext() {
+      if (!state.audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        state.audioCtx = new AudioCtx();
+      }
+      if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+      return state.audioCtx;
+    }
+
+    function percentile(arr, p) {
+      const sorted = Float32Array.from(arr).sort();
+      const idx = Math.min(sorted.length - 1, Math.max(0, Math.floor((p / 100) * sorted.length)));
+      return sorted[idx];
+    }
+
+    // Fully Automatic Adaptive Post-Silence Buzz Detector (Adapts to ANY audio/video volume & floor)
+    function detectBurstsAdaptive(audioBuffer, preset) {
+      const sr = audioBuffer.sampleRate;
+      const numCh = audioBuffer.numberOfChannels;
+      const len = audioBuffer.length;
+
+      const mono = new Float32Array(len);
+      if (numCh === 1) {
+        mono.set(audioBuffer.getChannelData(0));
+      } else {
+        const c0 = audioBuffer.getChannelData(0);
+        const c1 = audioBuffer.getChannelData(1);
+        for (let i = 0; i < len; i++) mono[i] = 0.5 * (c0[i] + c1[i]);
+      }
+
+      const hop = Math.max(1, Math.floor(0.01 * sr)); // 10ms
+      const win = Math.max(2, Math.floor(0.02 * sr)); // 20ms
+      const nFrames = Math.floor((len - win) / hop) + 1;
+      if (nFrames <= 0) return [];
+
+      const fRms = new Float32Array(nFrames);
+      const fPk = new Float32Array(nFrames);
+
+      for (let i = 0; i < nFrames; i++) {
+        const start = i * hop;
+        let sumSq = 0;
+        let maxAbs = 0;
+        for (let j = 0; j < win; j++) {
+          const v = mono[start + j];
+          const a = v < 0 ? -v : v;
+          if (a > maxAbs) maxAbs = a;
+          sumSq += v * v;
+        }
+        fRms[i] = 20 * Math.log10(Math.sqrt(sumSq / win) + 1e-12);
+        fPk[i] = 20 * Math.log10(maxAbs + 1e-12);
+      }
+
+      // Measure file's own peak, noise floor, and active speech level
+      const filePk = percentile(fPk, 99.95);
+      const noiseFloor = percentile(fRms, 10);
+      const activeRmsList = [];
+      const activeGate = Math.max(noiseFloor + 12, -48);
+      for (let i = 0; i < nFrames; i++) {
+        if (fRms[i] > activeGate) activeRmsList.push(fRms[i]);
+      }
+      const speechRms = activeRmsList.length > 0
+        ? percentile(new Float32Array(activeRmsList), 50)
+        : -22;
+
+      // Adaptive silence threshold: works whether silences are -240 dB, -60 dB, or -45 dB
+      const silThresh = Math.min(-42, Math.max(noiseFloor + 10, speechRms - 28));
+
+      // Preset tuning (relative to filePk and speechRms!)
+      let pkOff = 0.85;
+      let rmsAdd = 9.8;
+      let contOff = 0.6;
+      if (preset === 'light') {
+        pkOff = 0.35;
+        rmsAdd = 11.8;
+        contOff = 0.45;
+      } else if (preset === 'strong') {
+        pkOff = 1.15;
+        rmsAdd = 8.4;
+        contOff = 0.75;
+      }
+
+      const pkThresh = filePk - pkOff;
+      const rmsThresh = speechRms + rmsAdd;
+
+      const isSil = new Uint8Array(nFrames);
+      for (let i = 0; i < nFrames; i++) {
+        if (fRms[i] < silThresh) isSil[i] = 1;
+      }
+
+      const mask = new Uint8Array(nFrames);
+      const lookbackFrames = 26; // 260ms after silence
+      for (let i = 0; i < nFrames; i++) {
+        if (fPk[i] > pkThresh && fRms[i] > rmsThresh) {
+          let hadSil = false;
+          const from = Math.max(0, i - lookbackFrames);
+          for (let k = from; k < i; k++) {
+            if (isSil[k]) { hadSil = true; break; }
+          }
+          if (hadSil) mask[i] = 1;
+        }
+      }
+
+      // Expand forward while peak stays hot
+      for (let i = 1; i < nFrames; i++) {
+        if (mask[i - 1] && fPk[i] > pkThresh - contOff) {
+          mask[i] = 1;
+        }
+      }
+
+      // Expand backward all the way to the silence boundary
+      for (let i = nFrames - 2; i >= 0; i--) {
+        if (mask[i + 1] && !isSil[i]) {
+          let nearSil = false;
+          const from = Math.max(0, i - 12);
+          for (let k = from; k < i; k++) {
+            if (isSil[k]) { nearSil = true; break; }
+          }
+          if (nearSil) mask[i] = 1;
+        }
+      }
+
+      const rawRegions = [];
+      let st = -1;
+      for (let i = 0; i < nFrames; i++) {
+        if (mask[i] && st === -1) st = i;
+        else if (!mask[i] && st !== -1) {
+          rawRegions.push({ s: st, e: i });
+          st = -1;
+        }
+      }
+      if (st !== -1) rawRegions.push({ s: st, e: nFrames - 1 });
+
+      // Catch soft pre-speech buzz right after long silences (>= 1.5s)
+      let silRun = 0;
+      const softCeiling = speechRms - 8;
+      for (let i = 0; i < nFrames; i++) {
+        if (isSil[i]) {
+          silRun++;
+        } else {
+          if (silRun >= 150) {
+            let endSoft = i;
+            while (endSoft < nFrames && endSoft - i < 25 && fRms[endSoft] > silThresh && fRms[endSoft] < softCeiling) {
+              endSoft++;
+            }
+            if (endSoft - i >= 4 && endSoft < nFrames && fRms[endSoft] >= softCeiling) {
+              rawRegions.push({ s: i, e: endSoft });
+            }
+          }
+          silRun = 0;
+        }
+      }
+
+      rawRegions.sort((a, b) => a.s - b.s);
+
+      // Merge close regions (<= 80ms)
+      const merged = [];
+      for (const r of rawRegions) {
+        if (merged.length > 0 && r.s - merged[merged.length - 1].e <= 8) {
+          merged[merged.length - 1].e = Math.max(merged[merged.length - 1].e, r.e);
+        } else {
+          merged.push({ ...r });
+        }
+      }
+
+      return merged.map((r, idx) => {
+        const sIdx = Math.max(0, r.s * hop);<!DOCTYPE html>
+                        <html lang="ar" dir="rtl">
+        <head>
+          <meta charset="UTF-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <title>منظف زنة السكتات — تنظيف تلقائي بضغطة واحدة</title>
+        <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+    <style>
+          @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+          body {
+                  font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+                  background-color: #090d16;
+                  color: #f1f5f9;
+          }
+          .font-mono-num {
+                  font-family: 'Inter', ui-monospace, SFMono-Regular, Menlo, monospace;
+                  font-variant-numeric: tab
+    </style>
+        const eIdx = Math.min(len, r.e * hop + win);
+        return {
+          id: idx + 1,
+          startSample: sIdx,
+          endSample: eIdx,
+          startSec: sIdx / sr,
+          endSec: eIdx / sr
+        };
+      });
+    }
+
+    function applyCleaning() {
+      if (!state.origBuffer) return;
+      const ctx = ensureAudioContext();
+      const orig = state.origBuffer;
+      const sr = orig.sampleRate;
+      const numCh = orig.numberOfChannels;
+      const len = orig.length;
+
+      state.bursts = detectBurstsAdaptive(orig, state.preset);
+      const clean = ctx.createBuffer(numCh, len, sr);
+      const fadeSamples = Math.max(1, Math.floor(0.012 * sr)); // 12ms smooth fade-in
+      const preFadeSamples = Math.max(1, Math.floor(0.004 * sr)); // 4ms smooth fade-out
+
+      for (let ch = 0; ch < numCh; ch++) {
+        const src = orig.getChannelData(ch);
+        const dst = clean.getChannelData(ch);
+        dst.set(src);
+
+        for (const b of state.bursts) {
+          const s = b.startSample;
+          const e = b.endSample;
+          for (let i = s; i < e; i++) dst[i] = 0;
+
+          const pf = Math.min(preFadeSamples, s);
+          for (let i = 0; i < pf; i++) {
+            dst[s - pf + i] *= (pf - i) / pf;
+          }
+
+          const fEnd = Math.min(len, e + fadeSamples);
+          const fLen = fEnd - e;
+          for (let i = 0; i < fLen; i++) {
+            dst[e + i] *= i / fLen;
+          }
+        }
+      }
+
+      state.cleanedBuffer = clean;
+      el.burstSummaryInline.textContent = state.bursts.length > 0
+        ? `تم إزالة ${state.bursts.length} موضع زنة تلقائياً`
+        : 'لم يتم رصد زنة — جرّب وضع "قوي" لو لسه سامع زنة';
+
+      renderBurstPills();
+      drawWaveform();
+    }
+
+    function renderBurstPills() {
+      el.burstPillsContainer.innerHTML = '';
+      if (state.bursts.length === 0) {
+        el.burstPillsContainer.innerHTML = '<span class="text-xs text-slate-500">لا توجد مواضع مرصودة بهذا الوضع.</span>';
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      for (const b of state.bursts) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('data-jump-sec', String(b.startSec));
+        btn.className = 'px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-emerald-500/20 border border-slate-800 hover:border-emerald-500/40 text-xs font-mono-num text-slate-300 hover:text-emerald-300 transition';
+        btn.textContent = formatTimePill(b.startSec);
+        frag.appendChild(btn);
+      }
+      el.burstPillsContainer.appendChild(frag);
+    }
+
+    function updatePresetButtons() {
+      const map = {
+        light: el.presetLightBtn,
+        balanced: el.presetBalancedBtn,
+        strong: el.presetStrongBtn
+      };
+      for (const [key, btn] of Object.entries(map)) {
+        if (key === state.preset) {
+          btn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow';
+        } else {
+          btn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300 hover:text-white';
+        }
+      }
+    }
+
+    function drawWaveform() {
+      const canvas = el.waveformCanvas;
+      const buf = state.playMode === 'cleaned' ? state.cleanedBuffer : state.origBuffer;
+      if (!buf || !canvas) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      const mid = H / 2;
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, mid);
+      ctx.lineTo(W, mid);
+      ctx.stroke();
+
+      const dur = buf.duration;
+      for (const b of state.bursts) {
+        const x1 = (b.startSec / dur) * W;
+        const x2 = Math.max(x1 + 2.5, (b.endSec / dur) * W);
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.25)';
+        ctx.fillRect(x1, 0, x2 - x1, H);
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(x1, 0, Math.max(2, x2 - x1), 3);
+      }
+
+      const data = buf.getChannelData(0);
+      const step = Math.max(1, Math.floor(data.length / W));
+      ctx.fillStyle = state.playMode === 'cleaned' ? '#10b981' : '#38bdf8';
+
+      for (let x = 0; x < W; x++) {
+        const start = x * step;
+        let min = 1.0, max = -1.0;
+        const end = Math.min(data.length, start + step);
+        for (let j = start; j < end; j++) {
+          const v = data[j];
+          if (v < min) min = v;
+          if (v > max) max = v;
+        }
+        const yTop = mid - max * (mid - 8);
+        const yBot = mid - min * (mid - 8);
+        ctx.fillRect(x, yTop, 1, Math.max(1, yBot - yTop));
+      }
+
+      const cur = getCurrentPlaybackTime();
+      const px = Math.min(W, Math.max(0, (cur / dur) * W));
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px, 0);
+      ctx.lineTo(px, H);
+      ctx.stroke();
+    }
+
+    function getCurrentPlaybackTime() {
+      if (!state.origBuffer) return 0;
+      if (!state.isPlaying) return state.playOffset;
+      return Math.min(state.origBuffer.duration, state.playOffset + (state.audioCtx.currentTime - state.playStartTime));
+    }
+
+    function stopAudio(resetToZero = false) {
+      if (state.sourceNode) {
+        try {
+          state.sourceNode.onended = null;
+          state.sourceNode.stop();
+          state.sourceNode.disconnect();
+        } catch (e) {}
+        state.sourceNode = null;
+      }
+      if (state.rafId) {
+        cancelAnimationFrame(state.rafId);
+        state.rafId = null;
+      }
+      if (state.isPlaying) state.playOffset = resetToZero ? 0 : getCurrentPlaybackTime();
+      else if (resetToZero) state.playOffset = 0;
+      state.isPlaying = false;
+
+      if (state.isVideo && el.videoPreviewEl) {
+        el.videoPreviewEl.pause();
+        if (resetToZero) el.videoPreviewEl.currentTime = 0;
+      }
+      updateTransportUI();
+      drawWaveform();
+    }
+
+    function startAudioAt(offsetSec) {
+      if (!state.origBuffer) return;
+      stopAudio(false);
+      const ctx = ensureAudioContext();
+      const buf = state.playMode === 'cleaned' ? state.cleanedBuffer : state.origBuffer;
+      const safeOffset = Math.max(0, Math.min(buf.duration - 0.01, offsetSec));
+
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.onended = () => { if (state.sourceNode === src) stopAudio(true); };
+
+      state.sourceNode = src;
+      state.playOffset = safeOffset;
+      state.playStartTime = ctx.currentTime;
+      state.isPlaying = true;
+      src.start(0, safeOffset);
+
+      if (state.isVideo && el.videoPreviewEl) {
+        el.videoPreviewEl.currentTime = safeOffset;
+        el.videoPreviewEl.play().catch(() => {});
+      }
+
+      updateTransportUI();
+      tickPlayback();
+    }
+
+    function tickPlayback() {
+      if (!state.isPlaying) return;
+      el.currentTimeDisplay.textContent = formatTime(getCurrentPlaybackTime());
+      drawWaveform();
+      state.rafId = requestAnimationFrame(tickPlayback);
+    }
+
+    function updateTransportUI() {
+      el.currentTimeDisplay.textContent = formatTime(getCurrentPlaybackTime());
+      if (state.isPlaying) {
+        el.playPauseLabel.textContent = 'إيقاف مؤقت';
+        el.playPauseIcon.setAttribute('data-lucide', 'pause');
+      } else {
+        el.playPauseLabel.textContent = 'تشغيل';
+        el.playPauseIcon.setAttribute('data-lucide', 'play');
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function setPlayMode(mode) {
+      if (state.playMode === mode) return;
+      const wasPlaying = state.isPlaying;
+      const cur = getCurrentPlaybackTime();
+      state.playMode = mode;
+
+      if (mode === 'cleaned') {
+        el.modeCleanedBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-600 text-white';
+        el.modeOriginalBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
+      } else {
+        el.modeOriginalBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-sky-600 text-white';
+        el.modeCleanedBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
+      }
+
+      if (wasPlaying) startAudioAt(cur);
+      else drawWaveform();
+    }
+
+    async function handleFile(file) {
+      if (!file) return;
+      stopAudio(true);
+      if (state.videoUrl) { URL.revokeObjectURL(state.videoUrl); state.videoUrl = null; }
+
+      state.file = file;
+      state.isVideo = file.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|m4v|avi)$/i.test(file.name);
+
+      el.uploadSection.classList.add('hidden');
+      el.workspaceSection.classList.add('hidden');
+      el.loadingSection.classList.remove('hidden');
+      el.loadingTitle.textContent = state.isVideo
+        ? 'جاري استخراج وتنظيف صوت الفيديو تلقائياً...'
+        : 'جاري تنظيف الصوت تلقائياً...';
+
+      try {
+        const ctx = ensureAudioContext();
+        const arrayBuf = await file.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
+        state.origBuffer = decoded;
+
+        if (state.isVideo) {
+          state.videoUrl = URL.createObjectURL(file);
+          el.videoPreviewEl.src = state.videoUrl;
+          el.videoPreviewCard.classList.remove('hidden');
+          el.fileTypeIcon.innerHTML = '<i data-lucide="file-video" class="w-5 h-5"></i>';
+        } else {
+          el.videoPreviewCard.classList.add('hidden');
+          el.fileTypeIcon.innerHTML = '<i data-lucide="file-audio" class="w-5 h-5"></i>';
+        }
+
+        el.fileNameDisplay.textContent = file.name;
+        el.fileDurationDisplay.textContent = formatTime(decoded.duration);
+        el.totalTimeDisplay.textContent = formatTime(decoded.duration);
+
+        state.preset = 'balanced';
+        updatePresetButtons();
+        applyCleaning();
+
+        el.loadingSection.classList.add('hidden');
+        el.workspaceSection.classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+        requestAnimationFrame(() => drawWaveform());
+        showToast(`جاهز! تم تنظيف ${state.bursts.length} موضع زنة تلقائياً.`, 'success');
+      } catch (err) {
+        console.error(err);
+        el.loadingSection.classList.add('hidden');
+        el.uploadSection.classList.remove('hidden');
+        showToast('تعذر قراءة هذا الملف. تأكد إنه MP3/WAV/M4A أو MP4/MOV سليم.', 'error');
+      }
+    }
+
+    function encodeWav(audioBuffer) {
+      const numCh = audioBuffer.numberOfChannels;
+      const sr = audioBuffer.sampleRate;
+      const len = audioBuffer.length;
+      const blockAlign = numCh * 2;
+      const dataSize = len * blockAlign;
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+      const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numCh, true);
+      view.setUint32(24, sr, true);
+      view.setUint32(28, sr * blockAlign, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      const channels = [];
+      for (let c = 0; c < numCh; c++) channels.push(audioBuffer.getChannelData(c));
+      let offset = 44;
+      for (let i = 0; i < len; i++) {
+        for (let c = 0; c < numCh; c++) {
+          let s = channels[c][i];
+          if (s > 1) s = 1; else if (s < -1) s = -1;
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+          offset += 2;
+        }
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    async function encodeMp3Async(audioBuffer) {
+      if (!window.lamejs) throw new Error('lamejs_unavailable');
+      const numCh = Math.min(2, audioBuffer.numberOfChannels);
+      const sr = audioBuffer.sampleRate;
+      const len = audioBuffer.length;
+      const mp3enc = new window.lamejs.Mp3Encoder(numCh, sr, 192);
+      const mp3Data = [];
+      const leftF = audioBuffer.getChannelData(0);
+      const rightF = numCh > 1 ? audioBuffer.getChannelData(1) : null;
+      const blockSize = 1152 * 40;
+
+      const toInt16 = (arr, start, count) => {
+        const out = new Int16Array(count);
+        for (let i = 0; i < count; i++) {
+          let s = arr[start + i];
+          if (s > 1) s = 1; else if (s < -1) s = -1;
+          out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+        }
+        return out;
+      };
+
+      for (let i = 0; i < len; i += blockSize) {
+        const count = Math.min(blockSize, len - i);
+        const lChunk = toInt16(leftF, i, count);
+        const buf = numCh === 2
+          ? mp3enc.encodeBuffer(lChunk, toInt16(rightF, i, count))
+          : mp3enc.encodeBuffer(lChunk);
+        if (buf.length > 0) mp3Data.push(buf);
+        el.mp3BtnLabel.textContent = `جاري الحفظ ${Math.min(99, Math.round((i / len) * 100))}%...`;
+        await new Promise(r => setTimeout(r, 0));
+      }
+      const endBuf = mp3enc.flush();
+      if (endBuf.length > 0) mp3Data.push(endBuf);
+      return new Blob(mp3Data, { type: 'audio/mpeg' });
+    }
+
+    function triggerDownload(blob, ext) {
+      const base = (state.file ? state.file.name : 'audio').replace(/\.[^/.]+$/, '');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${base}_cleaned.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+
+    // Event Listeners
+    el.fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+    });
+
+    el.dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      el.dropZone.classList.add('border-emerald-400', 'bg-slate-800/80');
+    });
+    el.dropZone.addEventListener('dragleave', () => {
+      el.dropZone.classList.remove('border-emerald-400', 'bg-slate-800/80');
+    });
+    el.dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      el.dropZone.classList.remove('border-emerald-400', 'bg-slate-800/80');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+    });
+
+    el.changeFileBtn.addEventListener('click', () => {
+      stopAudio(true);
+      el.fileInput.value = '';
+      el.workspaceSection.classList.add('hidden');
+      el.uploadSection.classList.remove('hidden');
+    });
+
+    [el.presetLightBtn, el.presetBalancedBtn, el.presetStrongBtn].forEach(btn => {
+      btn.addEventListener('click', () => {
+        const next = btn.getAttribute('data-preset');
+        if (!next || next === state.preset) return;
+        const wasPlaying = state.isPlaying;
+        const cur = getCurrentPlaybackTime();
+        state.preset = next;
+        updatePresetButtons();
+        applyCleaning();
+        if (wasPlaying && state.playMode === 'cleaned') startAudioAt(cur);
+        showToast(`تم التبديل — تم تنظيف ${state.bursts.length} موضع زنة.`, 'info');
+      });
+    });
+
+    el.modeCleanedBtn.addEventListener('click', () => setPlayMode('cleaned'));
+    el.modeOriginalBtn.addEventListener('click', () => setPlayMode('original'));
+
+    el.playPauseBtn.addEventListener('click', () => {
+      if (!state.origBuffer) return;
+      if (state.isPlaying) stopAudio(false);
+      else startAudioAt(state.playOffset);
+    });
+
+    el.stopBtn.addEventListener('click', () => stopAudio(true));
+
+    el.waveformWrap.addEventListener('click', (e) => {
+      if (!state.origBuffer) return;
+      const rect = el.waveformCanvas.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      startAudioAt(ratio * state.origBuffer.duration);
+    });
+
+    el.burstPillsContainer.addEventListener('click', (e) => {
+      const secStr = e.target.getAttribute('data-jump-sec');
+      if (!secStr) return;
+      const sec = parseFloat(secStr);
+      if (isFinite(sec)) startAudioAt(Math.max(0, sec - 0.8));
+    });
+
+    window.addEventListener('resize', () => { if (state.origBuffer) drawWaveform(); });
+
+    el.downloadWavBtn.addEventListener('click', () => {
+      if (!state.cleanedBuffer) return;
+      triggerDownload(encodeWav(state.cleanedBuffer), 'wav');
+      showToast('تم تحميل الصوت النظيف (WAV).', 'success');
+    });
+
+    el.downloadMp3Btn.addEventListener('click', async () => {
+      if (!state.cleanedBuffer) return;
+      el.downloadMp3Btn.disabled = true;
+      el.mp3BtnLabel.textContent = 'جاري تجهيز MP3...';
+      try {
+        const blob = await encodeMp3Async(state.cleanedBuffer);
+        triggerDownload(blob, 'mp3');
+        showToast('تم تحميل الصوت النظيف (MP3).', 'success');
+      } catch (err) {
+        triggerDownload(encodeWav(state.cleanedBuffer), 'wav');
+        showToast('تم التحميل بصيغة WAV (أوفلاين).', 'info');
+      } finally {
+        el.downloadMp3Btn.disabled = false;
+        el.mp3BtnLabel.textContent = 'تحميل الصوت النظيف (MP3)';
+      }
+    });
+
+    el.openGuideBtn.addEventListener('click', () => el.guideModal.classList.remove('hidden'));
+    el.closeGuideBtn.addEventListener('click', () => el.guideModal.classList.add('hidden'));
+    el.closeGuideOkBtn.addEventListener('click', () => el.guideModal.classList.add('hidden'));
+    el.guideModal.addEventListener('click', (e) => { if (e.target === el.guideModal) el.guideModal.classList.add('hidden'); });
+  </script>
+</body>
+</html>
